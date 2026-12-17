@@ -1,5 +1,8 @@
 # KME Inventory
 
+**Live demo:** https://masukundani-png.github.io/laptop-loans/ (sample data in your browser)  
+**Portfolio:** https://masukundani-png.github.io/
+
 Inventory workspace for small and medium businesses: stock levels with reorder points, stock movements, purchase orders and item loans. It started as a laptop-loan tracker; loans are now one tab of the app, and the original Python tool lives in [`legacy/`](legacy/README.md).
 
 Part of the KME suite (CRM, Projects, HR, Accounting, BI). One sign-in covers every app, and this app publishes its stock to the shared store so KME BI shows live inventory.
