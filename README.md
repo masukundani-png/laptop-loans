@@ -1,98 +1,35 @@
-# Laptop Loans
+# KME Inventory
 
-Small laptop-loan tracker for a university IT/CAT office. It records which
-student holds which laptop and generates a filled **Student Loan Device
-Agreement** as `.docx` and `.pdf`. Pure Python standard library plus
-`python-docx`; data is stored in SQLite.
+Inventory workspace for small and medium businesses: stock levels with reorder points, stock movements, purchase orders and item loans. It started as a laptop-loan tracker; loans are now one tab of the app, and the original Python tool lives in [`legacy/`](legacy/README.md).
 
-Non-technical staff: see [USER_GUIDE.md](USER_GUIDE.md).
-
-## Quick start
-
-Windows:
-
-1. Install Python 3 from python.org (tick "Add python.exe to PATH").
-2. Double-click `setup.bat` (creates `.venv`, installs requirements).
-3. Double-click `start.bat` (starts the server and opens http://localhost:8000).
-
-Linux / macOS:
-
-```
-python3 -m venv .venv && . .venv/bin/activate
-pip install -r requirements.txt
-python app.py              # http://localhost:8000
-python app.py --host 127.0.0.1 --port 8001
-```
-
-PDF output: LibreOffice (`soffice`) if installed, else Microsoft Word via
-`docx2pdf` (Windows), else only the `.docx` is produced.
+Part of the KME suite (CRM, Projects, HR, Accounting, BI). One sign-in covers every app, and this app publishes its stock to the shared store so KME BI shows live inventory.
 
 ## Features
 
-- Web UI: add students/laptops, assign, return, mark form signed.
-- CSV import: students (`Name, Student Number, ID/Passport`) and laptops
-  (`Asset Tag, Model, Serial Number`); duplicates are skipped; sample CSVs
-  downloadable from the UI.
-- Contract generation from `Loan_device_Form.docx` into `contracts/`.
-- Password login: first run asks for a password (min 8 characters), stored
-  hashed in `config.json`. `LAPTOP_LOANS_PASSWORD` env var overrides it.
-- Return and Mark-signed buttons next to each assigned student.
-- Command line for scripting (below).
+- **Items:** SKU, category, warehouse, quantity on hand, reorder point and unit cost. Search, filter by status, export CSV.
+- **Stock movements:** receive, issue and stock-count, each logged with who and when. On-hand changes always go through a movement, so the log is complete.
+- **Purchase orders:** create from the Needs reorder list; receiving an order adds the stock; open orders count as incoming.
+- **Loans:** lend an item to a person with an asset tag and due date. A loaned unit is held back from available stock until it is returned. Overdue loans show on the Overview.
+- **Rules:** no negative stock, no issuing more than is available, no counting below units on loan, unique SKUs, one open loan per asset tag.
 
-## CLI
+## Run it
 
 ```
-python laptops.py add-student "Name" 222012345 --id-number 0501015800087 [--grade G --guardian N --guardian-email E]
-python laptops.py add-laptop LT-001 --model "Model" --serial SN [--value 0]
-python laptops.py import-students students.csv
-python laptops.py import-laptops laptops.csv
-python laptops.py assign 222012345 LT-001 [--date YYYY-MM-DD]   # creates the form
-python laptops.py return LT-001 [--date YYYY-MM-DD]
-python laptops.py signed 1 [--date YYYY-MM-DD]                  # assignment id
-python laptops.py list [--all] | available
-python laptops.py contract 1                                    # regenerate form
+npm install --legacy-peer-deps
+npm run dev      # http://localhost:3000
+npm run lint     # typecheck
+npm test         # stock rules
+npm run build    # set VITE_BASE=/laptop-loans/ for GitHub Pages
 ```
 
-## Project layout
+Demo sign-in: `owner@kme.app` or `manager@kme.app`, password `demo1234`, or "Enter demo mode". Use "Load sample inventory" for fictional data.
 
-```
-app.py                 web UI / HTTP server (stdlib http.server)
-laptops.py             database, CLI, CSV import, contract generation
-Loan_device_Form.docx  form template (update the year annually)
-requirements.txt       runtime deps (python-docx; docx2pdf on Windows)
-requirements-dev.txt   test deps (pytest)
-setup.bat / start.bat  Windows installer and launcher
-USER_GUIDE.md          guide for office staff
-tests/                 pytest suite
-laptops.db             SQLite data (git-ignored, created on first run)
-contracts/             generated forms (git-ignored)
-config.json            hashed password (git-ignored)
-```
+## How it connects to the other KME apps
 
-## Tests
+All KME apps are served from one origin, so they share browser storage. `src/lib/kmeSuite.ts` (an identical copy lives in each KME repo) holds the shared session and the shared data store. After every change this app publishes the `inventory` domain; KME BI reads it. Data stays in the browser and nothing is sent to a server. To go live, replace the bodies of the functions in `kmeSuite.ts` with Supabase calls.
 
-```
-pip install -r requirements-dev.txt
-python -m pytest
-```
+## Limits
 
-## Security notes
-
-- The server binds to `127.0.0.1` by default so it is reachable only from the
-  same machine. Use `--host 0.0.0.0` only on a trusted network, and note there
-  is no TLS.
-- Passwords are stored hashed in `config.json`; resetting means deleting that
-  file (anyone with file access can do this).
-- `laptops.db` and `contracts/` hold personal data (names, student numbers,
-  ID/passport numbers). Never commit them; keep `.gitignore` entries for
-  `laptops.db`, `contracts/`, `config.json`, `.venv/`.
-- Restrict access to the PC and back up `laptops.db` + `contracts/` securely.
-
-## Limitations
-
-- Single-office, single-machine tool; no multi-user accounts or audit log.
-- No HTTPS; not meant to be exposed to the internet.
-- PDF needs LibreOffice or Word; otherwise only `.docx`.
-- The template placeholders in `Loan_device_Form.docx` must stay intact.
-- `start.bat` opens port 8000 in the browser; if you pass `--port`, open the
-  new address manually.
+- Demo data only: stored in this browser, cleared with the site data.
+- One warehouse list (North Hub, West Depot, Central Vault); no multi-currency; no barcode scanning or CSV import yet.
+- Loan agreement documents (the `.docx` and PDF generator) are only in the legacy Python tool.
