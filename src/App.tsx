@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { ArrowLeftRight, Boxes, ClipboardList, HandCoins, LayoutDashboard, LogOut } from 'lucide-react';
-import { getUser, onSessionChange, signOut, SUITE_APPS, type SuiteUser } from './lib/kmeSuite';
+import { SUITE_APPS, type SuiteUser } from './lib/kmeSuite';
+import { signOut, useSession } from './session';
 import { SuiteSignIn } from './components/SuiteSignIn';
 import { ItemsView, LoansView, MovementsView, OrderModal, OrdersView, Overview } from './components/Views';
-import { shareWithSuite, useDb, watchProcurement } from './store';
+import { shareWithSuite, useDb, useSyncError, watchProcurement } from './store';
 import type { View } from './types';
 
 const NAV: { id: View; label: string; icon: typeof LayoutDashboard }[] = [
@@ -16,6 +17,7 @@ const NAV: { id: View; label: string; icon: typeof LayoutDashboard }[] = [
 
 function Workspace({ user }: { user: SuiteUser }) {
   const db = useDb();
+  const syncError = useSyncError();
   const [view, setView] = useState<View>('overview');
   const [order, setOrder] = useState<{ itemId?: string } | null>(null);
   // Make sure KME BI has this workspace's stock as soon as someone is signed in.
@@ -54,6 +56,7 @@ function Workspace({ user }: { user: SuiteUser }) {
             <button type="button" onClick={signOut} title="Sign out of all KME apps" aria-label="Sign out" className="rounded-lg p-2 text-slate-400 hover:bg-slate-800 hover:text-white cursor-pointer"><LogOut className="h-4 w-4" /></button>
           </div>
         </header>
+        {syncError && <p role="alert" className="border-b border-rose-500/30 bg-rose-500/10 px-5 py-2 text-sm text-rose-200 sm:px-8">Not saved: {syncError}</p>}
         <main className="mx-auto w-full max-w-[1240px] px-5 py-6 sm:px-8">
           {view === 'overview' && <Overview db={db} onOrder={(id) => setOrder({ itemId: id })} onGo={setView} />}
           {view === 'items' && <ItemsView db={db} onOrder={(id) => setOrder({ itemId: id })} />}
@@ -69,8 +72,8 @@ function Workspace({ user }: { user: SuiteUser }) {
 
 /** KME Inventory sits behind the shared KME sign-in. */
 export default function App() {
-  const [user, setUser] = useState<SuiteUser | null>(() => getUser());
-  useEffect(() => onSessionChange(() => setUser(getUser())), []);
-  if (!user) return <SuiteSignIn appName="Inventory" onSignedIn={setUser} />;
+  const { user, ready } = useSession();
+  if (!ready) return <div className="min-h-screen bg-[#05070C]" aria-busy="true" />;
+  if (!user) return <SuiteSignIn appName="Inventory" />;
   return <Workspace user={user} />;
 }

@@ -1,3 +1,4 @@
+import { makeId } from './ids';
 import type { Db, Item, Loan, Movement, MovementType, PurchaseOrder, StockStatus } from './types';
 
 /** Pure stock rules. Every function returns a new Db or an error message; nothing here touches storage. */
@@ -38,7 +39,7 @@ export function needsReorder(db: Db): Item[] {
 const nowIso = () => new Date().toISOString();
 
 function addMovement(db: Db, item: Item, type: MovementType, qty: number, note: string, by: string): Db {
-  const m: Movement = { id: `M${db.seq + 1}`, itemId: item.id, itemName: item.name, type, qty, note, at: nowIso(), by };
+  const m: Movement = { id: makeId('M', db.seq + 1), itemId: item.id, itemName: item.name, type, qty, note, at: nowIso(), by };
   return { ...db, seq: db.seq + 1, movements: [m, ...db.movements].slice(0, 500) };
 }
 
@@ -61,7 +62,7 @@ export function validateItem(db: Db, input: ItemInput, editingId?: string): stri
 export function addItem(db: Db, input: ItemInput, by: string): Result {
   const err = validateItem(db, input);
   if (err) return fail(err);
-  const id = `ITM-${db.seq + 1}`;
+  const id = makeId('ITM', db.seq + 1);
   const item: Item = { ...input, sku: input.sku.trim(), name: input.name.trim(), category: input.category.trim() || 'General', id, reserved: 0 };
   let next: Db = { ...db, seq: db.seq + 1, items: [...db.items, item] };
   if (item.onHand > 0) next = addMovement(next, item, 'receive', item.onHand, 'Opening stock', by);
@@ -120,7 +121,7 @@ export function createOrder(db: Db, itemId: string, qty: number, supplier: strin
   if (!isPositive(qty)) return fail('Quantity must be a whole number above zero.');
   if (!supplier.trim()) return fail('Supplier is required.');
   const seq = db.seq + 1;
-  const po: PurchaseOrder = { id: `PO-${seq}`, number: `PO-${String(seq).padStart(4, '0')}`, itemId, qty, supplier: supplier.trim(), status: 'Open', createdAt: nowIso() };
+  const po: PurchaseOrder = { id: makeId('PO', seq), number: `PO-${String(seq).padStart(4, '0')}`, itemId, qty, supplier: supplier.trim(), status: 'Open', createdAt: nowIso() };
   return { ok: true, db: { ...db, seq, orders: [po, ...db.orders] } };
 }
 
@@ -160,7 +161,7 @@ export function issueLoan(db: Db, input: LoanInput, by: string): Result {
   if (tag && db.loans.some((l) => !l.returnedOn && l.assetTag.toLowerCase() === tag.toLowerCase()))
     return fail('That asset tag is already out on loan.');
   const seq = db.seq + 1;
-  const loan: Loan = { id: `LN-${seq}`, itemId: cur.id, itemName: cur.name, borrower: input.borrower.trim(), reference: input.reference.trim(), assetTag: tag, issuedOn: input.issuedOn, dueOn: input.dueOn };
+  const loan: Loan = { id: makeId('LN', seq), itemId: cur.id, itemName: cur.name, borrower: input.borrower.trim(), reference: input.reference.trim(), assetTag: tag, issuedOn: input.issuedOn, dueOn: input.dueOn };
   let next: Db = { ...db, seq, loans: [loan, ...db.loans] };
   next = replaceItem(next, { ...cur, reserved: cur.reserved + 1 });
   next = addMovement(next, cur, 'loan', 0, `Loaned to ${loan.borrower}${tag ? ` (${tag})` : ''}`, by);

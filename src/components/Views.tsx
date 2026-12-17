@@ -3,14 +3,15 @@ import { ArrowDownToLine, ArrowUpFromLine, ClipboardCheck, Download, Pencil, Plu
 import type { Db, Item, MovementType } from '../types';
 import { available, incomingUnits, isOverdue, needsReorder, statusOf, toCsv, totals } from '../inventory';
 import { run, loadSample } from '../store';
+import { liveMode } from '../lib/supabase';
 import { cancelOrder, receiveOrder, returnLoan } from '../inventory';
 import { EmptyState, ErrorLine, StatusBadge, ghostBtn, inputCls, money, primaryBtn, when } from './ui';
 import { ItemModal, LoanModal, MoveModal, OrderModal, type MoveKind } from './Forms';
 
 const today = () => new Date().toISOString().slice(0, 10);
 const NoData = () => (
-  <EmptyState title="No stock yet" body="Add your first item, or load a sample dataset to see how stock, orders and loans work together.">
-    <button type="button" onClick={loadSample} className={primaryBtn}>Load sample inventory</button>
+  <EmptyState title="No stock yet" body={liveMode ? 'Add your first item to start tracking stock, orders and loans.' : 'Add your first item, or load a sample dataset to see how stock, orders and loans work together.'}>
+    {!liveMode && <button type="button" onClick={loadSample} className={primaryBtn}>Load sample inventory</button>}
   </EmptyState>
 );
 
