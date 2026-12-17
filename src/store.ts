@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
-import { getUser, publish, type InventoryShare } from './lib/kmeSuite';
-import { available, incomingUnits, type Result } from './inventory';
+import { getUser, onDataChange, publish, read, type InventoryShare, type ProcurementShare } from './lib/kmeSuite';
+import { applyReceipts, available, incomingUnits, type Result } from './inventory';
 import { emptyDb, sampleDb } from './seed';
 import type { Db } from './types';
 
@@ -65,6 +65,19 @@ const subscribe = (l: () => void) => {
 };
 
 export const useDb = (): Db => useSyncExternalStore(subscribe, load);
+
+/** Adds deliveries received in KME Procurement to stock. Safe to call repeatedly. */
+export function syncProcurement(): void {
+  const receipts = read<ProcurementShare>('procurement')?.data.receipts ?? [];
+  const db = load();
+  const next = applyReceipts(db, receipts);
+  if (next !== db) commit(next);
+}
+/** Call once when signed in; returns an unsubscribe function. */
+export function watchProcurement(): () => void {
+  syncProcurement();
+  return onDataChange(syncProcurement);
+}
 export const actor = () => getUser()?.name ?? 'Unknown user';
 
 /** Runs a pure rule against the current data and saves the result. Returns an error message or null. */

@@ -3,7 +3,7 @@ import { ArrowLeftRight, Boxes, ClipboardList, HandCoins, LayoutDashboard, LogOu
 import { getUser, onSessionChange, signOut, SUITE_APPS, type SuiteUser } from './lib/kmeSuite';
 import { SuiteSignIn } from './components/SuiteSignIn';
 import { ItemsView, LoansView, MovementsView, OrderModal, OrdersView, Overview } from './components/Views';
-import { shareWithSuite, useDb } from './store';
+import { shareWithSuite, useDb, watchProcurement } from './store';
 import type { View } from './types';
 
 const NAV: { id: View; label: string; icon: typeof LayoutDashboard }[] = [
@@ -19,7 +19,10 @@ function Workspace({ user }: { user: SuiteUser }) {
   const [view, setView] = useState<View>('overview');
   const [order, setOrder] = useState<{ itemId?: string } | null>(null);
   // Make sure KME BI has this workspace's stock as soon as someone is signed in.
-  useEffect(() => shareWithSuite(), []);
+  useEffect(() => {
+    shareWithSuite();
+    return watchProcurement();
+  }, []);
   const title = NAV.find((n) => n.id === view)?.label ?? '';
   return (
     <div className="bg-spatial-canvas min-h-screen text-slate-100 lg:flex">

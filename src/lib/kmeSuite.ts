@@ -29,7 +29,7 @@ export const DEMO_ACCOUNTS: DemoAccount[] = [
 ]
 
 export interface SuiteApp {
-  key: 'crm' | 'projects' | 'hr' | 'bi' | 'books' | 'inventory'
+  key: 'crm' | 'projects' | 'hr' | 'bi' | 'books' | 'inventory' | 'procurement'
   name: string
   short: string
   href: string
@@ -40,11 +40,12 @@ export const SUITE_APPS: SuiteApp[] = [
   { key: 'projects', name: 'KME Projects', short: 'Projects and tasks', href: '/KMEP/' },
   { key: 'hr', name: 'KME HR', short: 'People and leave', href: '/peopleman-hr/' },
   { key: 'inventory', name: 'KME Inventory', short: 'Stock and loans', href: '/laptop-loans/' },
+  { key: 'procurement', name: 'KME Procurement', short: 'Suppliers and purchase orders', href: '/KME-Procurement/' },
   { key: 'books', name: 'Accounting', short: 'Income, tax and books', href: '/salary-expense-calculator/' },
   { key: 'bi', name: 'KME BI', short: 'Executive intelligence', href: '/KMEBI/' },
 ]
 
-export type Domain = 'crm' | 'projects' | 'hr' | 'books' | 'inventory'
+export type Domain = 'crm' | 'projects' | 'hr' | 'books' | 'inventory' | 'procurement'
 
 export interface Envelope<T> {
   data: T
@@ -222,4 +223,30 @@ export interface SharedStockItem {
 }
 export interface InventoryShare {
   items: SharedStockItem[]
+}
+
+export interface SharedPurchaseOrder {
+  id: string
+  number: string
+  supplier: string
+  status: 'Issued' | 'Part received' | 'Received' | 'Cancelled'
+  total: number
+  issuedOn: string
+  /** Payment due date. */
+  dueOn: string
+  /** Paid orders stop counting as payables. */
+  paid: boolean
+}
+/** Goods received against a purchase order. Inventory applies each receipt once, by id. */
+export interface SharedReceipt {
+  id: string
+  orderNumber: string
+  sku: string
+  qty: number
+  receivedAt: string
+}
+export interface ProcurementShare {
+  orders: SharedPurchaseOrder[]
+  receipts: SharedReceipt[]
+  pendingApprovals: number
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  addItem, adjustStock, available, cancelOrder, createOrder, deleteItem, incomingUnits, isOverdue, issueLoan,
+  addItem, adjustStock, applyReceipts, available, cancelOrder, createOrder, deleteItem, incomingUnits, isOverdue, issueLoan,
   issueStock, needsReorder, receiveOrder, receiveStock, returnLoan, statusOf, toCsv, totals, updateItem, type Result,
 } from '../src/inventory';
 import { emptyDb, sampleDb } from '../src/seed';
@@ -169,5 +169,22 @@ describe('totals and export', () => {
     expect(db.items.length).toBeGreaterThan(5);
     expect(db.loans.filter((l) => !l.returnedOn).length).toBe(totals(db).onLoan);
     expect(needsReorder(db).length).toBeGreaterThan(0);
+  });
+});
+
+describe('procurement receipts', () => {
+  const stocked = () => ({ ...withItem() });
+  it('adds received goods to stock once', () => {
+    const rc = [{ id: 'RCT-1', orderNumber: 'PO-0001', sku: base.sku.toLowerCase(), qty: 5 }];
+    const once = applyReceipts(stocked(), rc);
+    expect(once.items[0].onHand).toBe(10);
+    const twice = applyReceipts(once, rc);
+    expect(twice.items[0].onHand).toBe(10);
+    expect(twice.movements[0].note).toContain('PO-0001');
+  });
+  it('waits for an unknown SKU', () => {
+    const db = stocked();
+    const out = applyReceipts(db, [{ id: 'RCT-2', orderNumber: 'PO-2', sku: 'NOPE', qty: 3 }]);
+    expect(out).toBe(db);
   });
 });

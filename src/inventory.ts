@@ -188,3 +188,29 @@ export function toCsv(db: Db): string {
   for (const i of db.items) rows.push([i.sku, i.name, i.category, i.warehouse, i.onHand, i.reserved, available(i), i.reorderPoint, i.unitCost, statusOf(i)].map(String));
   return rows.map((r) => r.map(esc).join(',')).join('\n');
 }
+
+export interface IncomingReceipt {
+  id: string;
+  orderNumber: string;
+  sku: string;
+  qty: number;
+}
+
+/**
+ * Adds goods received in KME Procurement to stock. Each receipt is applied once (tracked by id),
+ * receipts for unknown SKUs are left for later, so adding the item afterwards picks them up.
+ */
+export function applyReceipts(db: Db, receipts: IncomingReceipt[], by = 'KME Procurement'): Db {
+  let next = db;
+  const done = new Set(db.appliedReceipts ?? []);
+  for (const r of receipts) {
+    if (done.has(r.id)) continue;
+    const item = next.items.find((x) => x.sku.toLowerCase() === r.sku.toLowerCase());
+    if (!item || !isPositive(r.qty)) continue;
+    const res = receiveStock(next, item.id, r.qty, `Received ${r.orderNumber} (Procurement)`, by);
+    if (!res.ok) continue;
+    done.add(r.id);
+    next = { ...res.db, appliedReceipts: [...done] };
+  }
+  return next;
+}

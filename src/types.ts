@@ -59,6 +59,8 @@ export interface Db {
   orders: PurchaseOrder[];
   loans: Loan[];
   seq: number;
+  /** Ids of KME Procurement goods receipts already added to stock. */
+  appliedReceipts?: string[];
 }
 
 export type View = 'overview' | 'items' | 'movements' | 'orders' | 'loans';
